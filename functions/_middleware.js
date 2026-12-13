@@ -1,8 +1,8 @@
-// Cloudflare Pages Function：主域名人机验证（复刻 Cloudflare 原生质询页 + 视觉特效）
+// Cloudflare Pages Function：主域名人机验证（左内容 / 右其他网站）
 const SITE_KEY = "0x4AAAAAAGtZ1SP4YNfO9JMl";
 const COOKIE_NAME = "iamx_hv2";
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
-const COOKIE_MAX_AGE = 300; // 5 分钟
+const COOKIE_MAX_AGE = 0; // 0 = 不写 Cookie，每次刷新都重新验证
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const CANONICAL = "https://iamx.cc.cd";
 
@@ -31,6 +31,7 @@ function rayIdOf(request) {
 }
 
 function hasCookie(request) {
+  if (COOKIE_MAX_AGE <= 0) return false;
   const cookieHeader = request.headers.get("Cookie") || "";
   return cookieHeader.split(";").some(function (part) {
     return part.trim() === COOKIE_NAME + "=" + COOKIE_VALUE;
@@ -61,17 +62,14 @@ async function handleSubmit(context, url) {
 
   if (pass) {
     const target = safeNext(url.searchParams.get("next"));
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: target,
-        "Set-Cookie":
-          COOKIE_NAME + "=" + COOKIE_VALUE +
-          "; Path=/; Max-Age=" + COOKIE_MAX_AGE +
-          "; HttpOnly; Secure; SameSite=Lax",
-        "Cache-Control": "no-store",
-      },
-    });
+    const headers = { Location: target, "Cache-Control": "no-store" };
+    if (COOKIE_MAX_AGE > 0) {
+      headers["Set-Cookie"] =
+        COOKIE_NAME + "=" + COOKIE_VALUE +
+        "; Path=/; Max-Age=" + COOKIE_MAX_AGE +
+        "; HttpOnly; Secure; SameSite=Lax";
+    }
+    return new Response(null, { status: 303, headers });
   }
 
   return gateResponse(url, 403, "验证未通过，请重新验证。", rayIdOf(request));
@@ -115,19 +113,20 @@ function gateResponse(url, status, message, rayId) {
 <title>请稍候…</title>
 <style>
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{min-height:100%}
 body{margin:0;background:#ffffff;color:#1a1a1a;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh;position:relative;overflow-x:hidden}
 .glow{position:fixed;border-radius:50%;pointer-events:none;filter:blur(72px);z-index:0;will-change:transform}
 .g1{width:640px;height:640px;left:-200px;top:-240px;background:radial-gradient(circle,rgba(99,143,255,.15),rgba(99,143,255,0) 70%);animation:float1 18s ease-in-out infinite alternate}
-.g2{width:580px;height:580px;right:-180px;bottom:-220px;background:radial-gradient(circle,rgba(140,124,255,.12),rgba(140,124,255,0) 70%);animation:float2 22s ease-in-out infinite alternate}
-.g3{width:420px;height:420px;right:8%;top:14%;background:radial-gradient(circle,rgba(47,111,237,.06),rgba(47,111,237,0) 70%);animation:float1 26s ease-in-out infinite alternate-reverse}
+.g2{width:600px;height:600px;right:-200px;bottom:-240px;background:radial-gradient(circle,rgba(140,124,255,.12),rgba(140,124,255,0) 70%);animation:float2 22s ease-in-out infinite alternate}
+.g3{width:420px;height:420px;left:44%;top:10%;background:radial-gradient(circle,rgba(47,111,237,.06),rgba(47,111,237,0) 70%);animation:float1 26s ease-in-out infinite alternate-reverse}
 @keyframes float1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,34px,0) scale(1.08)}}
 @keyframes float2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-36px,-28px,0) scale(1.06)}}
-.wrap{position:relative;z-index:1;width:100%;max-width:1024px;margin:0 auto;padding:0 24px}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:5vh;padding-bottom:14vh}
-h1{margin:0 0 14px;font-size:clamp(30px,4vw,46px);line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#101010}
-h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:700;color:#111}
-.lead{margin:0;font-size:15.5px;line-height:1.85;color:#454545;max-width:700px}
+.wrap{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;padding:0 28px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px;align-items:center;padding-top:5vh;padding-bottom:12vh}
+.col{min-width:0}
+h1{margin:0 0 14px;font-size:clamp(30px,3.6vw,44px);line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#101010}
+h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:700;color:#111}
+.lead{margin:0;font-size:15.5px;line-height:1.85;color:#454545;max-width:620px}
 .warn{margin:10px 0 0;font-size:13.5px;color:#c2410c}
 #stage{margin-top:30px;min-height:74px;display:flex;align-items:flex-start}
 #f{display:flex;flex-direction:column;align-items:flex-start}
@@ -141,6 +140,15 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
 .retry:hover{background:#f6f7f9}
 .done{display:flex;align-items:center;gap:12px;font-size:15px;color:#3f4550;animation:pop .35s ease both}
 .ring{width:24px;height:24px;border-radius:50%;border:2.4px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
+.side{background:#fcfdff;border:1px solid #eceef2;border-radius:16px;padding:20px 18px;box-shadow:0 10px 30px rgba(17,24,39,.04)}
+.side h3{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.3px;color:#2a2f38}
+.side .sub{margin:0 0 14px;font-size:11.5px;color:#a8aeb8}
+.sites{list-style:none;margin:0;padding:0}
+.sites li+li{margin-top:2px}
+.sites a{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:10px;text-decoration:none;transition:background .18s ease,transform .18s ease}
+.sites a:hover{background:#f4f7ff;transform:translateX(2px)}
+.sites .t{font-size:13.5px;color:#23272f;font-weight:500}
+.sites .d{font-size:11.5px;color:#9aa1ac}
 .footwrap{padding-bottom:34px}
 .line{height:1px;background:#e6e8ec;margin-bottom:16px;transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
@@ -154,8 +162,10 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
 .d3{animation-delay:.21s}
 .d4{animation-delay:.3s}
 .d5{animation-delay:.42s}
+.d6{animation-delay:.54s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media (max-width:640px){main{padding-bottom:16vh}h1{letter-spacing:-.3px}.hint{width:100%}}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:28px;padding-bottom:14vh}main{padding-top:4vh}}
+@media (max-width:640px){h1{letter-spacing:-.3px}.hint{width:100%}}
 @media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget{animation:none!important}}
 </style>
 </head>
@@ -164,18 +174,29 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
 <div class="glow g2"></div>
 <div class="glow g3"></div>
 <main class="wrap">
-  <h1 class="fade d1">iamx.cc.cd</h1>
-  <h2 class="fade d2">正在进行安全验证</h2>
-  <p class="lead fade d3">本网站使用安全服务防护恶意自动程序。在验证您不是自动程序期间，将显示此页面。</p>
-  ${tip}
-  <div id="stage" class="fade d4">
-    <form method="POST" action="${action}" id="f">
-      <div id="cf-widget">
-        <div class="hint" id="hint"><span class="sp"></span>正在验证…</div>
-        <div id="w"></div>
-      </div>
-    </form>
+  <div class="col">
+    <h1 class="fade d1">Iamx的博客</h1>
+    <h2 class="fade d2">正在进行安全验证</h2>
+    <p class="lead fade d3">本网站使用安全服务防护恶意自动程序。在验证您不是自动程序期间，将显示此页面。</p>
+    ${tip}
+    <div id="stage" class="fade d4">
+      <form method="POST" action="${action}" id="f">
+        <div id="cf-widget">
+          <div class="hint" id="hint"><span class="sp"></span>正在验证…</div>
+          <div id="w"></div>
+        </div>
+      </form>
+    </div>
   </div>
+  <aside class="side fade d6">
+    <h3>Iamx的其他网站</h3>
+    <p class="sub">换不了验证也可以先逛逛这些</p>
+    <ul class="sites">
+      <li><a href="https://iamx.discourse.group/" target="_blank" rel="noopener"><span class="t">Iamx社区</span><span class="d">iamx.discourse.group</span></a></li>
+      <li><a href="https://iamx.ifree.page/" target="_blank" rel="noopener"><span class="t">Iamx论坛</span><span class="d">iamx.ifree.page</span></a></li>
+      <li><a href="https://github.com/Iamx688110" target="_blank" rel="noopener"><span class="t">GitHub</span><span class="d">github.com/Iamx688110</span></a></li>
+    </ul>
+  </aside>
 </main>
 <footer class="wrap footwrap fade d5">
   <div class="line"></div>
@@ -199,7 +220,7 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
     input.value=t||'';
     var done=document.createElement('div');
     done.className='done';
-    done.innerHTML='<span class="ring"></span><span>验证成功。正在等待 iamx.cc.cd 响应.</span>';
+    done.innerHTML='<span class="ring"></span><span>验证成功。正在等待 Iamx的博客 响应.</span>';
     stage.appendChild(done);
     form.style.display='none';
     setTimeout(function(){ form.submit(); },520);
