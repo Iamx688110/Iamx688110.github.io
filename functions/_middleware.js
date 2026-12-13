@@ -4,10 +4,16 @@ const COOKIE_NAME = "iamx_human";
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 天
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const CANONICAL = "https://iamx.cc.cd";
 
 export async function onRequest(context) {
   const request = context.request;
   const url = new URL(request.url);
+
+  // 统一入口：pages.dev 域名跳转到主域名（Turnstile 组件只授权了主域名）
+  if (url.hostname.endsWith(".pages.dev")) {
+    return Response.redirect(CANONICAL + url.pathname + url.search, 302);
+  }
 
   if (request.method === "POST" && url.searchParams.get("__check") === "1") {
     return handleSubmit(context, url);
