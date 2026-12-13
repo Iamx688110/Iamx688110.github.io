@@ -1,6 +1,6 @@
 // Cloudflare Pages Function：主域名强制 Turnstile 人机验证
 const SITE_KEY = "0x4AAAAAAGtZ1SP4YNfO9JMl";
-const COOKIE_NAME = "iamx_human";
+const COOKIE_NAME = "iamx_hv2"; // 新版本 Cookie，旧的长效 Cookie 自动失效
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
 const COOKIE_MAX_AGE = 300; // 5 分钟，过期后重新检测
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
