@@ -213,6 +213,22 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
     if(r){r.addEventListener('click',function(){location.reload();});}
   }
 
+  function watchRender(){
+    var waited=0;
+    var iv=setInterval(function(){
+      waited+=120;
+      var frame=box.querySelector('iframe');
+      var ready=false;
+      if(frame){ ready=!!(frame.offsetHeight||frame.clientHeight); }
+      if(ready||submitted){
+        if(hint){hint.style.display='none';}
+        clearInterval(iv);
+      }else if(waited>5000){
+        clearInterval(iv);
+      }
+    },120);
+  }
+
   var s=document.createElement('script');
   s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   s.async=true;
@@ -226,7 +242,7 @@ h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
         callback:function(token){ successText(token); },
         'error-callback':function(){fail();}
       });
-      setTimeout(function(){ if(!submitted && hint){ hint.style.display='none'; } },700);
+      watchRender();
     }catch(e){fail();}
   };
   s.onerror=function(){fail();};
