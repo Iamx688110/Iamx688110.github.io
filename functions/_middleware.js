@@ -1,4 +1,4 @@
-// Cloudflare Pages Function：主域名人机验证（官方 Turnstile 组件 + 自定义美化外壳）
+// Cloudflare Pages Function：主域名人机验证（官方 Turnstile 组件 + 美化外壳）
 const SITE_KEY = "0x4AAAAAAGtZ1SP4YNfO9JMl";
 const COOKIE_NAME = "iamx_hv2";
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
@@ -122,12 +122,13 @@ body::after{content:"";position:absolute;width:720px;height:720px;left:50%;top:5
 h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
 .tip{font-size:13px;line-height:1.75;color:#717784;margin:0 0 22px}
 .warn{font-size:12.5px;color:#c2410c;margin:0 0 14px}
-#stage{position:relative;min-height:104px;display:flex;align-items:center;justify-content:center}
-#cf-widget{display:flex;justify-content:center}
-.loading{font-size:12.5px;color:#9aa1ac}
+#stage{position:relative;min-height:118px;display:flex;align-items:center;justify-content:center}
+#f{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#cf-widget{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:90px;justify-content:center}
+.loading{font-size:12.5px;color:#9aa1ac;display:flex;align-items:center;gap:8px}
+.loading .sp{width:14px;height:14px;border-radius:50%;border:2px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite}
 .loading .retry{display:inline-block;margin-top:10px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:9px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer}
-.loading .retry:hover{background:#f7f8fa}
-.done{display:flex;flex-direction:column;align-items:center;gap:10px}
+.done{display:flex;flex-direction:column;align-items:center;gap:12px}
 .done .ring{width:34px;height:34px;border-radius:50%;border:2.5px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite}
 .done .txt{font-size:13px;color:#5a6069}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -152,7 +153,10 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
   ${tip}
   <div id="stage">
     <form method="POST" action="${action}" id="f">
-      <div id="cf-widget"><div class="loading">正在验证…</div></div>
+      <div id="cf-widget">
+        <div class="loading" id="hint"><span class="sp"></span>正在验证…</div>
+        <div id="w"></div>
+      </div>
     </form>
   </div>
   <div class="divider"><span>SECURE ACCESS</span></div>
@@ -161,28 +165,31 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
 <script>
 (function(){
   var form=document.getElementById('f');
-  var box=document.getElementById('cf-widget');
+  var box=document.getElementById('w');
+  var hint=document.getElementById('hint');
   var stage=document.getElementById('stage');
   var loaded=false;
   var submitted=false;
 
-  function waitThenGo(){
+  function waitThenGo(token){
     if(submitted) return;
     submitted=true;
-    var token=form.querySelector('[name="cf-turnstile-response"]');
-    if(!token){
-      token=document.createElement('input');
-      token.type='hidden';
-      token.name='cf-turnstile-response';
-      form.appendChild(token);
-    }
-    stage.innerHTML='<div class="done"><div class="ring"></div><div class="txt">验证成功。正在等待 iamx.cc.cd 响应.</div></div>';
-    setTimeout(function(){ form.submit(); },420);
+    var input=form.querySelector('[name="cf-turnstile-response"]');
+    if(!input){input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';form.appendChild(input);}
+    input.value=token||'';
+    var holder=document.createElement('div');
+    holder.className='done';
+    holder.innerHTML='<div class="ring"></div><div class="txt">验证成功。正在等待 iamx.cc.cd 响应.</div>';
+    stage.appendChild(holder);
+    form.style.visibility='hidden';
+    form.style.height='0';
+    setTimeout(function(){ form.submit(); },450);
   }
 
   function fail(){
     if(submitted) return;
-    box.innerHTML='<div class="loading">验证组件加载失败<br><button type="button" class="retry" id="retry">刷新重试</button></div>';
+    box.innerHTML='';
+    hint.innerHTML='验证组件加载失败<br><button type="button" class="retry" id="retry">刷新重试</button>';
     var r=document.getElementById('retry');
     if(r){r.addEventListener('click',function(){location.reload();});}
   }
@@ -193,17 +200,11 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
   s.onload=function(){
     try{
       loaded=true;
-      box.innerHTML='';
       turnstile.render(box,{
         sitekey:'${SITE_KEY}',
         theme:'light',
         language:'zh-cn',
-        callback:function(token){
-          var input=form.querySelector('[name="cf-turnstile-response"]');
-          if(!input){input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';form.appendChild(input);}
-          input.value=token;
-          waitThenGo();
-        },
+        callback:function(token){ if(hint){hint.style.display='none';} waitThenGo(token); },
         'error-callback':function(){fail();}
       });
     }catch(e){fail();}
