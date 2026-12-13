@@ -117,32 +117,31 @@ function gateResponse(url, status, message, rayId) {
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:#ffffff;color:#1a1a1a;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh;position:relative;overflow-x:hidden}
-.glow{position:fixed;border-radius:50%;pointer-events:none;filter:blur(70px);z-index:0;will-change:transform}
-.g1{width:620px;height:620px;left:-180px;top:-220px;background:radial-gradient(circle,rgba(99,143,255,.16),rgba(99,143,255,0) 70%);animation:float1 18s ease-in-out infinite alternate}
-.g2{width:560px;height:560px;right:-160px;bottom:-200px;background:radial-gradient(circle,rgba(140,124,255,.13),rgba(140,124,255,0) 70%);animation:float2 22s ease-in-out infinite alternate}
-.g3{width:420px;height:420px;right:6%;top:16%;background:radial-gradient(circle,rgba(47,111,237,.07),rgba(47,111,237,0) 70%);animation:float1 26s ease-in-out infinite alternate-reverse}
+.glow{position:fixed;border-radius:50%;pointer-events:none;filter:blur(72px);z-index:0;will-change:transform}
+.g1{width:640px;height:640px;left:-200px;top:-240px;background:radial-gradient(circle,rgba(99,143,255,.15),rgba(99,143,255,0) 70%);animation:float1 18s ease-in-out infinite alternate}
+.g2{width:580px;height:580px;right:-180px;bottom:-220px;background:radial-gradient(circle,rgba(140,124,255,.12),rgba(140,124,255,0) 70%);animation:float2 22s ease-in-out infinite alternate}
+.g3{width:420px;height:420px;right:8%;top:14%;background:radial-gradient(circle,rgba(47,111,237,.06),rgba(47,111,237,0) 70%);animation:float1 26s ease-in-out infinite alternate-reverse}
 @keyframes float1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,34px,0) scale(1.08)}}
 @keyframes float2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-36px,-28px,0) scale(1.06)}}
 .wrap{position:relative;z-index:1;width:100%;max-width:1024px;margin:0 auto;padding:0 24px}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:11vh;padding-top:6vh}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:5vh;padding-bottom:14vh}
 h1{margin:0 0 14px;font-size:clamp(30px,4vw,46px);line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#101010}
-h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:700;color:#111}
-.lead{margin:0;font-size:15.5px;line-height:1.85;color:#454545;max-width:660px}
+h2{margin:0 0 15px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:700;color:#111}
+.lead{margin:0;font-size:15.5px;line-height:1.85;color:#454545;max-width:700px}
 .warn{margin:10px 0 0;font-size:13.5px;color:#c2410c}
-#stage{margin-top:30px;min-height:96px;display:flex;align-items:flex-start}
+#stage{margin-top:30px;min-height:74px;display:flex;align-items:flex-start}
 #f{display:flex;flex-direction:column;align-items:flex-start}
-.challenge-box{display:inline-flex;align-items:center;justify-content:center;min-height:72px;min-width:316px;padding:6px;background:#fbfcfd;border:1px solid #e6e8ec;border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.04);animation:pop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.55s}
-@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-#cf-widget{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-.hint{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280}
+#cf-widget{position:relative;display:flex;align-items:center;justify-content:center;min-height:66px;animation:pop .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:.5s}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.hint{position:absolute;left:0;top:0;height:65px;width:300px;display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280;pointer-events:none}
 .sp{width:14px;height:14px;border-radius:50%;border:2px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:8px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer}
+.retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:8px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer;pointer-events:auto}
 .retry:hover{background:#f6f7f9}
 .done{display:flex;align-items:center;gap:12px;font-size:15px;color:#3f4550;animation:pop .35s ease both}
 .ring{width:24px;height:24px;border-radius:50%;border:2.4px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
 .footwrap{padding-bottom:34px}
-.line{height:1px;background:#e6e8ec;margin-bottom:16px;transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+.line{height:1px;background:#e6e8ec;margin-bottom:16px;transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
 .footwrap p{margin:0;text-align:center;font-size:13px;line-height:1.95;color:#6b7280}
 .footwrap a{color:#6b7280;text-decoration:underline;text-underline-offset:2px}
@@ -152,11 +151,11 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
 .d1{animation-delay:.05s}
 .d2{animation-delay:.13s}
 .d3{animation-delay:.21s}
-.d4{animation-delay:.29s}
-.d5{animation-delay:.4s}
+.d4{animation-delay:.3s}
+.d5{animation-delay:.42s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media (max-width:640px){main{padding-bottom:14vh}h1{letter-spacing:-.3px}.challenge-box{min-width:0;width:100%}}
-@media (prefers-reduced-motion:reduce){.fade,.challenge-box,.done,.line,.glow{animation:none!important}}
+@media (max-width:640px){main{padding-bottom:16vh}h1{letter-spacing:-.3px}.hint{width:100%}}
+@media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget{animation:none!important}}
 </style>
 </head>
 <body>
@@ -170,11 +169,9 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
   ${tip}
   <div id="stage" class="fade d4">
     <form method="POST" action="${action}" id="f">
-      <div class="challenge-box">
-        <div id="cf-widget">
-          <div class="hint" id="hint"><span class="sp"></span>正在验证…</div>
-          <div id="w"></div>
-        </div>
+      <div id="cf-widget">
+        <div class="hint" id="hint"><span class="sp"></span>正在验证…</div>
+        <div id="w"></div>
       </div>
     </form>
   </div>
@@ -204,13 +201,14 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
     done.innerHTML='<span class="ring"></span><span>验证成功。正在等待 iamx.cc.cd 响应.</span>';
     stage.appendChild(done);
     form.style.display='none';
-    setTimeout(function(){ form.submit(); },500);
+    setTimeout(function(){ form.submit(); },520);
   }
 
   function fail(){
     if(submitted) return;
     box.innerHTML='';
-    hint.innerHTML='验证组件加载失败<br><button type="button" class="retry" id="retry">刷新重试</button>';
+    hint.style.display='flex';
+    hint.innerHTML='<span>验证组件加载失败</span><button type="button" class="retry" id="retry">刷新重试</button>';
     var r=document.getElementById('retry');
     if(r){r.addEventListener('click',function(){location.reload();});}
   }
@@ -225,9 +223,10 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:
         sitekey:'${SITE_KEY}',
         theme:'light',
         language:'zh-cn',
-        callback:function(token){ if(hint){hint.style.display='none';} successText(token); },
+        callback:function(token){ successText(token); },
         'error-callback':function(){fail();}
       });
+      setTimeout(function(){ if(!submitted && hint){ hint.style.display='none'; } },700);
     }catch(e){fail();}
   };
   s.onerror=function(){fail();};
