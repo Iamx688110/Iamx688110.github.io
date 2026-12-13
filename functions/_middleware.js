@@ -133,7 +133,6 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 #cf-widget{position:relative;display:flex;align-items:center;justify-content:center;min-height:66px;animation:pop .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:.5s}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 .hint{position:absolute;left:0;top:0;height:65px;width:300px;display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280;pointer-events:none;z-index:0}
-#cf-widget:has(iframe) .hint{display:none}
 .sp{width:14px;height:14px;border-radius:50%;border:2px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:8px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer;pointer-events:auto}
@@ -164,7 +163,7 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 .d5{animation-delay:.42s}
 .d6{animation-delay:.54s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media (max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:28px;padding-bottom:14vh}main{padding-top:4vh}}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:4vh;padding-bottom:14vh}}
 @media (max-width:640px){h1{letter-spacing:-.3px}.hint{width:100%}}
 @media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget{animation:none!important}}
 </style>
@@ -211,10 +210,18 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
   var stage=document.getElementById('stage');
   var loaded=false;
   var submitted=false;
+  var hintOff=false;
+
+  function hideHint(){
+    if(hintOff||!hint) return;
+    hintOff=true;
+    hint.style.display='none';
+  }
 
   function successText(t){
     if(submitted) return;
     submitted=true;
+    hideHint();
     var input=form.querySelector('[name="cf-turnstile-response"]');
     if(!input){input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';form.appendChild(input);}
     input.value=t||'';
@@ -230,9 +237,21 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
     if(submitted) return;
     box.innerHTML='';
     hint.style.display='flex';
+    hintOff=false;
     hint.innerHTML='<span>验证组件加载失败</span><button type="button" class="retry" id="retry">刷新重试</button>';
     var r=document.getElementById('retry');
     if(r){r.addEventListener('click',function(){location.reload();});}
+  }
+
+  function watch(){
+    var waited=0;
+    var iv=setInterval(function(){
+      waited+=100;
+      var node=box.querySelector('iframe');
+      if(node && (node.offsetHeight>0||node.clientHeight>0)){ hideHint(); clearInterval(iv); return; }
+      if(box.childElementCount>0 && box.textContent.trim().length===0){ hideHint(); clearInterval(iv); return; }
+      if(waited>6000){ clearInterval(iv); }
+    },100);
   }
 
   var s=document.createElement('script');
@@ -248,6 +267,7 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
         callback:function(token){ successText(token); },
         'error-callback':function(){fail();}
       });
+      watch();
     }catch(e){fail();}
   };
   s.onerror=function(){fail();};
