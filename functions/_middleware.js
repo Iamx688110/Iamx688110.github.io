@@ -1,4 +1,4 @@
-// Cloudflare Pages Function：主域名人机验证（官方 Turnstile 组件 + 美化外壳）
+// Cloudflare Pages Function：主域名人机验证（复刻 Cloudflare 原生质询页 + 视觉特效）
 const SITE_KEY = "0x4AAAAAAGtZ1SP4YNfO9JMl";
 const COOKIE_NAME = "iamx_hv2";
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
@@ -22,7 +22,12 @@ export async function onRequest(context) {
 
   if (hasCookie(request)) return context.next();
 
-  return gateResponse(url, 200, "");
+  return gateResponse(url, 200, "", rayIdOf(request));
+}
+
+function rayIdOf(request) {
+  const raw = request.headers.get("cf-ray") || "";
+  return raw.split("-")[0] || "-";
 }
 
 function hasCookie(request) {
@@ -69,7 +74,7 @@ async function handleSubmit(context, url) {
     });
   }
 
-  return gateResponse(url, 403, "验证未通过，请重新验证");
+  return gateResponse(url, 403, "验证未通过，请重新验证。", rayIdOf(request));
 }
 
 async function verifyToken(secret, token, ip) {
@@ -95,10 +100,11 @@ function isDocument(request) {
   return accept.indexOf("text/html") !== -1 || dest === "document";
 }
 
-function gateResponse(url, status, message) {
+function gateResponse(url, status, message, rayId) {
   const next = url.pathname + url.search;
   const action = escapeHtml(url.pathname) + "?__check=1&next=" + encodeURIComponent(next);
-  const tip = message ? `<p class="warn">${escapeHtml(message)}</p>` : "";
+  const tip = message ? '<p class="warn">' + escapeHtml(message) + '</p>' : "";
+  const ray = escapeHtml(rayId || "-");
 
   const html = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -106,62 +112,78 @@ function gateResponse(url, status, message) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>正在进行安全验证 · Iamx的博客</title>
+<title>请稍候…</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;display:flex;align-items:center;justify-content:center;background:#f7f8fa;color:#17181c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;padding:26px;position:relative;overflow:hidden}
-body::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#e2e6ec 1px,transparent 1px);background-size:24px 24px;opacity:.85;pointer-events:none}
-body::after{content:"";position:absolute;width:720px;height:720px;left:50%;top:50%;transform:translate(-50%,-58%);background:radial-gradient(circle,rgba(47,111,237,.10) 0%,rgba(47,111,237,.05) 38%,rgba(47,111,237,0) 68%);pointer-events:none}
-.blob{position:absolute;border-radius:50%;filter:blur(42px);pointer-events:none}
-.blob.a{width:280px;height:280px;background:rgba(120,160,255,.20);left:-90px;top:-70px}
-.blob.b{width:240px;height:240px;background:rgba(150,140,255,.16);right:-80px;bottom:-80px}
-.card{position:relative;z-index:2;width:100%;max-width:400px;background:#fff;border:1px solid #eceef2;border-radius:22px;padding:34px 28px 24px;text-align:center;box-shadow:0 24px 60px rgba(17,24,39,.08),0 2px 6px rgba(17,24,39,.04)}
-.logo{width:52px;height:52px;margin:0 auto 16px;border-radius:16px;background:linear-gradient(160deg,#f2f6ff,#e8efff);border:1px solid #e2e9f7;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 #fff}
-.brand{font-size:11.5px;letter-spacing:1.2px;color:#9aa1ac;text-transform:uppercase;margin-bottom:8px}
-h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
-.tip{font-size:13px;line-height:1.75;color:#717784;margin:0 0 22px}
-.warn{font-size:12.5px;color:#c2410c;margin:0 0 14px}
-#stage{position:relative;min-height:118px;display:flex;align-items:center;justify-content:center}
-#f{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#cf-widget{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:90px;justify-content:center}
-.loading{font-size:12.5px;color:#9aa1ac;display:flex;align-items:center;gap:8px}
-.loading .sp{width:14px;height:14px;border-radius:50%;border:2px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite}
-.loading .retry{display:inline-block;margin-top:10px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:9px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer}
-.done{display:flex;flex-direction:column;align-items:center;gap:12px}
-.done .ring{width:34px;height:34px;border-radius:50%;border:2.5px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite}
-.done .txt{font-size:13px;color:#5a6069}
+body{margin:0;background:#ffffff;color:#1a1a1a;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh;position:relative;overflow-x:hidden}
+.glow{position:fixed;border-radius:50%;pointer-events:none;filter:blur(70px);z-index:0;will-change:transform}
+.g1{width:620px;height:620px;left:-180px;top:-220px;background:radial-gradient(circle,rgba(99,143,255,.16),rgba(99,143,255,0) 70%);animation:float1 18s ease-in-out infinite alternate}
+.g2{width:560px;height:560px;right:-160px;bottom:-200px;background:radial-gradient(circle,rgba(140,124,255,.13),rgba(140,124,255,0) 70%);animation:float2 22s ease-in-out infinite alternate}
+.g3{width:420px;height:420px;right:6%;top:16%;background:radial-gradient(circle,rgba(47,111,237,.07),rgba(47,111,237,0) 70%);animation:float1 26s ease-in-out infinite alternate-reverse}
+@keyframes float1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,34px,0) scale(1.08)}}
+@keyframes float2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-36px,-28px,0) scale(1.06)}}
+.wrap{position:relative;z-index:1;width:100%;max-width:1024px;margin:0 auto;padding:0 24px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:11vh;padding-top:6vh}
+h1{margin:0 0 14px;font-size:clamp(30px,4vw,46px);line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#101010}
+h2{margin:0 0 16px;font-size:clamp(20px,2.1vw,26px);line-height:1.3;font-weight:700;color:#111}
+.lead{margin:0;font-size:15.5px;line-height:1.85;color:#454545;max-width:660px}
+.warn{margin:10px 0 0;font-size:13.5px;color:#c2410c}
+#stage{margin-top:30px;min-height:96px;display:flex;align-items:flex-start}
+#f{display:flex;flex-direction:column;align-items:flex-start}
+.challenge-box{display:inline-flex;align-items:center;justify-content:center;min-height:72px;min-width:316px;padding:6px;background:#fbfcfd;border:1px solid #e6e8ec;border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.04);animation:pop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.55s}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+#cf-widget{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.hint{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280}
+.sp{width:14px;height:14px;border-radius:50%;border:2px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.divider{position:relative;height:1px;margin:20px 0 14px;background:linear-gradient(90deg,rgba(0,0,0,0),#eceef2 22%,#eceef2 78%,rgba(0,0,0,0))}
-.divider span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:0 10px;font-size:10.5px;color:#b3b8c1;letter-spacing:.5px}
-.foot{margin:0;font-size:11.5px;color:#adb2bb;line-height:1.7}
+.retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:8px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer}
+.retry:hover{background:#f6f7f9}
+.done{display:flex;align-items:center;gap:12px;font-size:15px;color:#3f4550;animation:pop .35s ease both}
+.ring{width:24px;height:24px;border-radius:50%;border:2.4px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
+.footwrap{padding-bottom:34px}
+.line{height:1px;background:#e6e8ec;margin-bottom:16px;transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+@keyframes grow{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+.footwrap p{margin:0;text-align:center;font-size:13px;line-height:1.95;color:#6b7280}
+.footwrap a{color:#6b7280;text-decoration:underline;text-underline-offset:2px}
+.footwrap a:hover{color:#374151}
+.sep{margin:0 6px;color:#c3c7cf}
+.fade{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}
+.d2{animation-delay:.13s}
+.d3{animation-delay:.21s}
+.d4{animation-delay:.29s}
+.d5{animation-delay:.4s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:640px){main{padding-bottom:14vh}h1{letter-spacing:-.3px}.challenge-box{min-width:0;width:100%}}
+@media (prefers-reduced-motion:reduce){.fade,.challenge-box,.done,.line,.glow{animation:none!important}}
 </style>
 </head>
 <body>
-<div class="blob a"></div>
-<div class="blob b"></div>
-<div class="card">
-  <div class="logo">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-      <path d="M12 3.2 19 6v5.4c0 4.1-2.8 7.1-7 8.4-4.2-1.3-7-4.3-7-8.4V6l7-2.8Z" stroke="#2f6fed" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="m8.8 11.4 2.3 2.3 4.1-4.3" stroke="#2f6fed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </div>
-  <div class="brand">Iamx的博客</div>
-  <h1>正在进行安全验证</h1>
-  <p class="tip">本网站使用安全服务防护恶意自动程序。<br>在验证您不是自动程序期间，将显示此页面。</p>
+<div class="glow g1"></div>
+<div class="glow g2"></div>
+<div class="glow g3"></div>
+<main class="wrap">
+  <h1 class="fade d1">iamx.cc.cd</h1>
+  <h2 class="fade d2">正在进行安全验证</h2>
+  <p class="lead fade d3">本网站使用安全服务防护恶意自动程序。在验证您不是自动程序期间，将显示此页面。</p>
   ${tip}
-  <div id="stage">
+  <div id="stage" class="fade d4">
     <form method="POST" action="${action}" id="f">
-      <div id="cf-widget">
-        <div class="loading" id="hint"><span class="sp"></span>正在验证…</div>
-        <div id="w"></div>
+      <div class="challenge-box">
+        <div id="cf-widget">
+          <div class="hint" id="hint"><span class="sp"></span>正在验证…</div>
+          <div id="w"></div>
+        </div>
       </div>
     </form>
   </div>
-  <div class="divider"><span>SECURE ACCESS</span></div>
-  <p class="foot">由 Cloudflare Turnstile 提供人机验证<br>通过后 5 分钟内无需重复验证</p>
-</div>
+</main>
+<footer class="wrap footwrap fade d5">
+  <div class="line"></div>
+  <p>Ray ID: ${ray}</p>
+  <p>由 <a href="https://www.cloudflare.com/?utm_source=challenge&amp;utm_campaign=m" target="_blank" rel="noopener">Cloudflare</a> 提供的性能和安全服务<span class="sep">|</span><a href="https://www.cloudflare.com/zh-cn/privacypolicy/" target="_blank" rel="noopener">隐私</a></p>
+</footer>
 <script>
 (function(){
   var form=document.getElementById('f');
@@ -171,19 +193,18 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
   var loaded=false;
   var submitted=false;
 
-  function waitThenGo(token){
+  function successText(t){
     if(submitted) return;
     submitted=true;
     var input=form.querySelector('[name="cf-turnstile-response"]');
     if(!input){input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';form.appendChild(input);}
-    input.value=token||'';
-    var holder=document.createElement('div');
-    holder.className='done';
-    holder.innerHTML='<div class="ring"></div><div class="txt">验证成功。正在等待 iamx.cc.cd 响应.</div>';
-    stage.appendChild(holder);
-    form.style.visibility='hidden';
-    form.style.height='0';
-    setTimeout(function(){ form.submit(); },450);
+    input.value=t||'';
+    var done=document.createElement('div');
+    done.className='done';
+    done.innerHTML='<span class="ring"></span><span>验证成功。正在等待 iamx.cc.cd 响应.</span>';
+    stage.appendChild(done);
+    form.style.display='none';
+    setTimeout(function(){ form.submit(); },500);
   }
 
   function fail(){
@@ -204,7 +225,7 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
         sitekey:'${SITE_KEY}',
         theme:'light',
         language:'zh-cn',
-        callback:function(token){ if(hint){hint.style.display='none';} waitThenGo(token); },
+        callback:function(token){ if(hint){hint.style.display='none';} successText(token); },
         'error-callback':function(){fail();}
       });
     }catch(e){fail();}
@@ -212,7 +233,7 @@ h1{font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.2px}
   s.onerror=function(){fail();};
   document.head.appendChild(s);
 
-  setTimeout(function(){ if(!loaded){fail();} },10000);
+  setTimeout(function(){ if(!loaded){fail();} },12000);
 })();
 </script>
 </body>
