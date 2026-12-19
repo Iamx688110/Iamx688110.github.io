@@ -14,15 +14,40 @@ export async function onRequest(context) {
     return Response.redirect(CANONICAL + url.pathname + url.search, 302);
   }
 
+  // 去掉 Cloudflare 验证跳转附带的 ?__cf_chl_... 长参数，让地址栏保持干净
+  if (request.method === "GET" || request.method === "HEAD") {
+    let dirty = false;
+    const clean = new URL(url.href);
+    const keys = [];
+    clean.searchParams.forEach(function (v, k) { keys.push(k); });
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf("__cf_chl") === 0) {
+        clean.searchParams.delete(keys[i]);
+        dirty = true;
+      }
+    }
+    if (dirty) return Response.redirect(clean.href, 302);
+  }
+
   if (request.method === "POST" && url.searchParams.get("__check") === "1") {
     return handleSubmit(context, url);
   }
 
-  if (!isDocument(request)) return context.next();
+  if (!isDocument(request)) {
+    if (url.pathname === "/rss.xml" || url.pathname === "/postList.json") return blogResponse(context);
+    return context.next();
+  }
 
-  if (hasCookie(request)) return blogResponse(context);
+  if (!hasCookie(request)) return gateResponse(url, 200, "", rayIdOf(request));
 
-  return gateResponse(url, 200, "", rayIdOf(request));
+  // 无后缀地址 /rss 映射到 rss.xml
+  if (url.pathname === "/rss") {
+    const rssUrl = new URL(url.href);
+    rssUrl.pathname = "/rss.xml";
+    return blogResponse(context, new Request(rssUrl.href, request));
+  }
+
+  return blogResponse(context);
 }
 
 function rayIdOf(request) {
@@ -340,35 +365,47 @@ body{background:transparent!important}
 @media (prefers-color-scheme: dark){html{background-color:#1a1207!important}body{background:transparent!important}}
 `;
 
-async function blogResponse(context) {
-  const res = await context.next();
+async function blogResponse(context, overrideRequest) {
+  const res = overrideRequest ? await context.next(overrideRequest) : await context.next();
   if (res.status === 304) return res;
   const ct = (res.headers.get("Content-Type") || "").toLowerCase();
-  if (ct.indexOf("text/html") === -1) return res;
+  const isHtml = ct.indexOf("text/html") !== -1;
+  const isText = isHtml || ct.indexOf("json") !== -1 || ct.indexOf("xml") !== -1;
+  if (!isText) return res;
 
-  const path = new URL(context.request.url).pathname;
+  const reqUrl = new URL((overrideRequest || context.request).url);
+  const path = reqUrl.pathname;
   let skin = "";
-  if (path === "/" || path === "/index.html") skin = HOME_SKIN;
-  else if (/^\/post\/[^/]+$/.test(path)) skin = POST_SKIN;
+  if (isHtml) {
+    if (path === "/" || path === "/index.html") skin = HOME_SKIN;
+    else if (/^\/post\/[^/]+$/.test(path)) skin = POST_SKIN;
+  }
 
   const src = await res.text();
   // 站内绝对链接统一改成自有域名（Gmeek 生成的是 github.io 地址）
-  let html = src.replace(/https?:\/\/(?:www\.)?iamx688110\.github\.io/gi, CANONICAL);
+  let out = src.replace(/https?:\/\/(?:www\.)?iamx688110\.github\.io/gi, CANONICAL);
+  // 网址里的 .html 后缀统一去掉（文章页、标签页等改为无后缀地址）
+  out = out.replace(/(https:\/\/iamx\.cc\.cd\/[^"'?#<>\s]*)\.html/gi, "$1");
+  out = out.replace(/(post\/[A-Za-z0-9_\-]+)\.html/gi, "$1");
+  out = out.replace(/(href=")tag\.html/gi, "$1tag");
+  out = out.replace(/https:\/\/iamx\.cc\.cd\/rss\.xml/gi, "https://iamx.cc.cd/rss");
+  // 首页链接不带结尾斜杠
+  out = out.replace(/href="https:\/\/iamx\.cc\.cd\/"/g, 'href="https://iamx.cc.cd"');
 
   if (skin) {
-    const idx = html.lastIndexOf("</head>");
+    const idx = out.lastIndexOf("</head>");
     if (idx !== -1) {
-      html = html.slice(0, idx) + "<style>" + skin + "</style>" + html.slice(idx);
+      out = out.slice(0, idx) + "<style>" + skin + "</style>" + out.slice(idx);
     }
   }
-  if (html === src) return res;
+  if (out === src) return res;
 
   const headers = new Headers(res.headers);
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
   headers.delete("ETag");
   headers.delete("Last-Modified");
-  return new Response(html, { status: res.status, statusText: res.statusText, headers: headers });
+  return new Response(out, { status: res.status, statusText: res.statusText, headers: headers });
 }
 function escapeHtml(s) {
   return String(s)
