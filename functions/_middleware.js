@@ -33,7 +33,10 @@ export async function onRequest(context) {
     return handleSubmit(context, url);
   }
 
-  if (url.pathname === "/__tr") {
+  if (url.pathname === "/__cm") {
+    if (!hasCookie(request)) return jsonRes({ ok: false, err: "gate" }, 403);
+    return handleComments(context, request, url);
+  }  if (url.pathname === "/__tr") {
     if (!hasCookie(request)) return new Response(JSON.stringify({ ok: false, err: "gate" }), { status: 403, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     return handleTranslate(request);
   }
@@ -128,6 +131,50 @@ function isDocument(request) {
   return accept.indexOf("text/html") !== -1 || dest === "document";
 }
 
+function jsonRes(obj, status) {
+  return new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+function cleanPostPath(p) {
+  p = String(p || "");
+  if (!/^\/post\/[A-Za-z0-9_-]+$/.test(p)) return "";
+  return p;
+}
+
+async function handleComments(context, request, url) {
+  const kv = context.env && context.env.COMMENTS;
+  if (!kv) return jsonRes({ ok: false, err: "storage" }, 503);
+  const post = cleanPostPath(url.searchParams.get("post") || "");
+  if (!post) return jsonRes({ ok: false, err: "bad post" }, 400);
+  const key = "cm" + post;
+  let list = [];
+  try {
+    const raw = await kv.get(key);
+    if (raw) list = JSON.parse(raw);
+  } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+
+  if (request.method === "GET") return jsonRes({ ok: true, list: list.slice(-200) });
+
+  if (request.method === "POST") {
+    let body = {};
+    try { body = await request.json(); } catch (e) { body = {}; }
+    if (body && body.hp) return jsonRes({ ok: true, skipped: true });
+    const name = String((body && body.name) || "").replace(/[\r\n\t]/g, " ").trim().slice(0, 24) || "匿名访客";
+    const text = String((body && body.text) || "").replace(/\r\n/g, "\n").trim().slice(0, 1000);
+    if (!text) return jsonRes({ ok: false, err: "empty" }, 400);
+    const now = Date.now();
+    const last = list[list.length - 1];
+    if (last && last.text === text && last.name === name && now - last.t < 60000) return jsonRes({ ok: false, err: "duplicate" }, 429);
+    const item = { id: now.toString(36) + Math.random().toString(36).slice(2, 7), name: name, text: text, t: now };
+    list.push(item);
+    if (list.length > 200) list = list.slice(-200);
+    try { await kv.put(key, JSON.stringify(list)); } catch (e) { return jsonRes({ ok: false, err: "write" }, 500); }
+    return jsonRes({ ok: true, item: item, count: list.length });
+  }
+
+  return jsonRes({ ok: false, err: "method" }, 405);
+}
 async function handleTranslate(request) {
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
   let text = "";
@@ -414,6 +461,7 @@ const POST_TOC_CSS = `
 .iamx-toc-title{font-weight:700;color:#1f2328;font-size:14px;padding:2px 8px 10px;margin-bottom:6px;border-bottom:1px solid rgba(31,35,40,.12);letter-spacing:.5px}
 .iamx-toc-link{display:block;color:#2b3138;text-decoration:none;padding:6px 8px;border-radius:8px;line-height:1.45;font-size:13.5px;transition:background-color .18s ease,color .18s ease}
 .iamx-toc-link:hover{background:rgba(31,35,40,.07);color:#0b0d10}
+.iamx-toc-link.active{background:linear-gradient(90deg,rgba(245,158,11,.22),rgba(245,158,11,.06));color:#b45309;font-weight:700;box-shadow:inset 3px 0 0 #f59e0b}
 .iamx-toc-l2{font-weight:600}
 .iamx-toc-l4,.iamx-toc-l5,.iamx-toc-l6{color:#5b636d;font-size:12.5px}
 .iamx-toc-top{display:block;text-align:center;margin-top:8px;padding:8px;border-top:1px solid rgba(31,35,40,.12);color:#2b3138;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px}
@@ -440,14 +488,17 @@ const POST_TOC_SCRIPT = `
     var title = document.createElement("div");
     title.className = "iamx-toc-title"; title.textContent = "文章目录";
     panel.appendChild(title);
+    var headEls = [], linkEls = [];
     for (var i = 0; i < hs.length; i++) {
       var h = hs[i];
+      headEls.push(h);
       if (!h.id) h.id = (h.textContent || "").trim().replace(/ +/g, "-").toLowerCase();
       var a = document.createElement("a");
       a.href = "#" + h.id; a.textContent = h.textContent; a.className = "iamx-toc-link iamx-toc-l" + h.tagName.charAt(1);
       a.style.paddingLeft = (((parseInt(h.tagName.charAt(1), 10) - 1) * 10) + 8) + "px";
       a.addEventListener("click", function () { close(); });
       panel.appendChild(a);
+      linkEls.push(a);
     }
     var top = document.createElement("a");
     top.href = "#"; top.className = "iamx-toc-top"; top.textContent = "↑ 回到顶部";
@@ -456,11 +507,26 @@ const POST_TOC_SCRIPT = `
     var mask = document.createElement("div"); mask.className = "iamx-toc-mask";
     var btn = document.createElement("button"); btn.type = "button"; btn.className = "iamx-toc-btn"; btn.setAttribute("aria-label", "文章目录"); btn.textContent = "☰ 目录";
     document.body.appendChild(mask); document.body.appendChild(panel); document.body.appendChild(btn);
-    function open() { panel.classList.add("open"); mask.classList.add("open"); btn.textContent = "✕ 关闭"; document.documentElement.classList.add("iamx-toc-open"); }
+    function open() { panel.classList.add("open"); mask.classList.add("open"); btn.textContent = "✕ 关闭"; document.documentElement.classList.add("iamx-toc-open"); if (activeIdx >= 0 && linkEls[activeIdx]) { var ae = linkEls[activeIdx]; var at = ae.offsetTop; if (at < panel.scrollTop || at > panel.scrollTop + panel.clientHeight - 90) panel.scrollTop = Math.max(0, at - 90); } }
     function close() { panel.classList.remove("open"); mask.classList.remove("open"); btn.textContent = "☰ 目录"; document.documentElement.classList.remove("iamx-toc-open"); }
     btn.addEventListener("click", function () { if (panel.classList.contains("open")) close(); else open(); });
     mask.addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    var activeIdx = -1;
+    function spy() {
+      var y = window.scrollY + 150;
+      var cur = 0;
+      for (var k = 0; k < headEls.length; k++) {
+        if (headEls[k].getBoundingClientRect().top + window.scrollY <= y) cur = k;
+      }
+      if (cur === activeIdx) return;
+      if (activeIdx >= 0 && linkEls[activeIdx]) linkEls[activeIdx].classList.remove("active");
+      activeIdx = cur;
+      if (linkEls[cur]) linkEls[cur].classList.add("active");
+    }
+    var spyTick = false;
+    window.addEventListener("scroll", function () { if (!spyTick) { spyTick = true; requestAnimationFrame(function () { spyTick = false; spy(); }); } }, { passive: true });
+    spy();
     window.addEventListener("resize", function () { if (window.innerWidth >= 1400) close(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
@@ -489,7 +555,26 @@ a.SideNav-item.iamx-tilt{border-radius:12px}
 html.iamx-js .iamx-reveal.iamx-in.iamx-tilt{transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s ease}
 html.iamx-js .iamx-reveal.iamx-in.iamx-tilt.iamx-tilting{transition:transform .06s linear,box-shadow .22s ease}
 @media (prefers-reduced-motion:reduce){html.iamx-js .iamx-reveal{opacity:1!important;transform:none!important}#iamx-cursor,#iamx-fx{display:none!important}#header .title-left a.blogTitle{animation:none!important}}
-`;
+#iamx-page-mask{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(circle at 50% 40%,rgba(255,240,214,.97),rgba(255,214,160,.97));opacity:0;pointer-events:none;transition:opacity .26s ease}
+#iamx-page-mask.on{opacity:1;pointer-events:auto}
+@keyframes iamx-pagein{from{opacity:0}to{opacity:1}}
+@keyframes iamx-rise{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
+body{animation:iamx-pagein .35s ease}
+#header{animation:iamx-rise .55s cubic-bezier(.2,.7,.3,1)}
+#content{animation:iamx-rise .6s .07s cubic-bezier(.2,.7,.3,1)}
+#footer{animation:iamx-rise .6s .12s cubic-bezier(.2,.7,.3,1)}
+#iamx-top{position:fixed;left:16px;bottom:70px;z-index:100001;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.65);background:linear-gradient(135deg,#ffb347,#f97316);color:#fff;font-size:17px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 20px rgba(249,115,22,.35);opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .25s ease,transform .25s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+#iamx-top.show{opacity:1;transform:none;pointer-events:auto}
+#iamx-top:hover{box-shadow:0 11px 24px rgba(249,115,22,.48)}
+#iamx-top:active{transform:scale(.94)}
+nav.SideNav a.SideNav-item{flex-wrap:wrap;row-gap:2px}
+nav.SideNav a.SideNav-item:hover{box-shadow:0 10px 24px rgba(0,0,0,.13)!important}
+nav.SideNav a.SideNav-item .listTitle{font-weight:600}
+.iamx-excerpt{flex:0 0 100%;width:100%;display:flex;align-items:center;gap:8px;margin-top:4px;padding-left:32px;box-sizing:border-box;font-size:12.5px;line-height:1.5;color:#6b6359;min-width:0}
+.iamx-ex{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.iamx-rt{flex:0 0 auto;padding:1px 8px;border-radius:999px;background:rgba(245,158,11,.16);color:#b45309;font-size:11.5px;font-weight:600;white-space:nowrap}
+@media (max-width:600px){.iamx-excerpt{padding-left:0}.iamx-ex{display:none}}
+@media (prefers-reduced-motion:reduce){#iamx-page-mask{display:none!important}}`;
 
 const FX_SCRIPT = `
 <script>
@@ -680,7 +765,99 @@ const FX_SCRIPT = `
         card.addEventListener("mouseleave", function () { card.classList.remove("iamx-tilting"); card.style.transform = ""; });
       });
     })();
-  }
+    // 6) 站内链接页面切换过渡
+    (function () {
+      var mask = null;
+      function getMask() {
+        if (!mask) { mask = document.createElement("div"); mask.id = "iamx-page-mask"; document.body.appendChild(mask); }
+        return mask;
+      }
+      document.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!a) return;
+        if (a.target && a.target !== "_self") return;
+        if (a.hasAttribute("download")) return;
+        var href = a.getAttribute("href") || "";
+        if (!href || href.charAt(0) === "#" || href.indexOf("javascript:") === 0 || href.indexOf("mailto:") === 0) return;
+        var u; try { u = new URL(a.href, location.href); } catch (err) { return; }
+        if (u.origin !== location.origin) return;
+        if (u.pathname === location.pathname && u.search === location.search) return;
+        e.preventDefault();
+        getMask().classList.add("on");
+        setTimeout(function () { location.href = u.href; }, 260);
+      });
+      window.addEventListener("pageshow", function () { if (mask) mask.classList.remove("on"); });
+    })();
+
+    // 7) 回到顶部按钮
+    (function () {
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.id = "iamx-top"; btn.setAttribute("aria-label", "回到顶部"); btn.title = "回到顶部"; btn.textContent = "↑";
+      document.body.appendChild(btn);
+      var ticking = false;
+      function upd() { ticking = false; if (window.scrollY > 360) btn.classList.add("show"); else btn.classList.remove("show"); }
+      window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+      upd();
+      btn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+    })();
+
+    // 8) 首页帖子卡片：首段摘要 + 预计阅读时长（本地缓存，后台逐篇解析）
+    (function () {
+      var cards = document.querySelectorAll("nav.SideNav a.SideNav-item");
+      if (!cards.length) return;
+      var cache = {};
+      try { cache = JSON.parse(localStorage.getItem("iamx_meta_v1") || "{}") || {}; } catch (e) { cache = {}; }
+      var dirty = false;
+      function save() { if (dirty) { try { localStorage.setItem("iamx_meta_v1", JSON.stringify(cache)); dirty = false; } catch (e) {} } }
+      function render(card, meta) {
+        if (!meta || card.querySelector(".iamx-excerpt")) return;
+        var ex = document.createElement("div");
+        ex.className = "iamx-excerpt";
+        var sp1 = document.createElement("span"); sp1.className = "iamx-ex"; sp1.textContent = meta.ex;
+        var sp2 = document.createElement("span"); sp2.className = "iamx-rt"; sp2.textContent = "约 " + meta.min + " 分钟";
+        ex.appendChild(sp1); ex.appendChild(sp2);
+        card.appendChild(ex);
+      }
+      var queue = [];
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var u; try { u = new URL(card.getAttribute("href") || "", location.href); } catch (e) { continue; }
+        if (u.origin !== location.origin || !/^\\/post\\//.test(u.pathname)) continue;
+        if (cache[u.pathname]) render(card, cache[u.pathname]);
+        else queue.push({ card: card, key: u.pathname });
+      }
+      function analyze(html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var body = doc.getElementById("postBody");
+        if (!body) return null;
+        var ps = body.querySelectorAll("p");
+        var ex = "";
+        for (var k = 0; k < ps.length; k++) {
+          var t = (ps[k].textContent || "").replace(/\\s+/g, " ").trim();
+          if (t.length >= 12 && t.indexOf("![") !== 0) { ex = t; break; }
+        }
+        if (!ex) ex = (body.textContent || "").replace(/\\s+/g, " ").trim();
+        ex = ex.slice(0, 78) + (ex.length > 78 ? "…" : "");
+        var all = body.textContent || "";
+        var cjk = (all.match(/[\\u4e00-\\u9fff]/g) || []).length;
+        var min = Math.max(1, Math.round(cjk / 320 + Math.max(0, all.length - cjk) / 600));
+        return { ex: ex, min: min };
+      }
+      var idx = 0, active = 0;
+      function next() {
+        if (idx >= queue.length) { save(); return; }
+        if (active >= 2) return;
+        var it = queue[idx++]; active++;
+        fetch(it.key, { headers: { "Accept": "text/html" }, credentials: "same-origin" })
+          .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+          .then(function (html) { var meta = analyze(html); if (meta && meta.ex) { cache[it.key] = meta; dirty = true; render(it.card, meta); } })
+          .catch(function () {})
+          .then(function () { active--; next(); });
+        next();
+      }
+      if (queue.length) setTimeout(function () { next(); }, 700);
+    })();  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 </script>
@@ -820,6 +997,146 @@ const TR_SCRIPT = `
 </script>
 `;
 
+const CM_CSS = `
+#cmButton, #comments { display: none !important; }
+.iamx-cm{margin-top:34px;padding:20px 20px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 12px 34px rgba(0,0,0,.12)}
+.iamx-cm-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.iamx-cm-title{position:relative;padding-left:12px;font-size:17px;font-weight:800;color:#1f2328;letter-spacing:.5px}
+.iamx-cm-title::before{content:"";position:absolute;left:0;top:50%;width:4px;height:16px;margin-top:-8px;border-radius:2px;background:linear-gradient(180deg,#ffb347,#f97316)}
+.iamx-cm-sub{font-size:12px;color:#8a7a67}
+.iamx-cm-row{display:flex;align-items:center;gap:10px}
+.iamx-cm-name{flex:0 1 240px;min-width:0;padding:8px 12px;border:1px solid rgba(31,35,40,.14);border-radius:10px;background:rgba(255,255,255,.9);font:inherit;font-size:13.5px;color:#1f2328;outline:none;transition:border-color .2s ease,box-shadow .2s ease}
+.iamx-cm-count{margin-left:auto;font-size:12px;color:#9a8c7b}
+.iamx-cm-text{display:block;width:100%;box-sizing:border-box;min-height:96px;margin-top:10px;padding:10px 12px;border:1px solid rgba(31,35,40,.14);border-radius:10px;background:rgba(255,255,255,.9);font:inherit;font-size:14px;line-height:1.65;color:#1f2328;resize:vertical;outline:none;transition:border-color .2s ease,box-shadow .2s ease}
+.iamx-cm-name:focus,.iamx-cm-text:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.iamx-cm-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.iamx-cm-actions{display:flex;align-items:center;gap:10px;margin-top:10px}
+.iamx-cm-send{padding:9px 26px;border:none;border-radius:999px;background:linear-gradient(135deg,#ffb347,#f97316);color:#fff;font:inherit;font-size:14px;font-weight:700;letter-spacing:.5px;cursor:pointer;box-shadow:0 8px 18px rgba(249,115,22,.32);transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
+.iamx-cm-send:hover{transform:translateY(-1px);box-shadow:0 11px 22px rgba(249,115,22,.4)}
+.iamx-cm-send:active{transform:scale(.97)}
+.iamx-cm-send[disabled]{opacity:.6;cursor:progress;transform:none}
+.iamx-cm-msg{font-size:12.5px;color:#c2410c}
+.iamx-cm-list{margin-top:16px}
+.iamx-cm-empty{padding:18px 0 10px;text-align:center;font-size:13px;color:#9a8c7b}
+.iamx-cm-item{display:flex;gap:12px;padding:14px 2px;border-top:1px dashed rgba(31,35,40,.13);animation:iamx-cm-in .35s ease both}
+@keyframes iamx-cm-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.iamx-cm-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.15);user-select:none}
+.iamx-cm-main{min-width:0;flex:1 1 auto}
+.iamx-cm-meta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.iamx-cm-nick{font-size:13.5px;font-weight:700;color:#3b2f21}
+.iamx-cm-time{font-size:11.5px;color:#a3937f}
+.iamx-cm-body{margin-top:4px;font-size:14.5px;line-height:1.7;color:#2b2a28;white-space:pre-wrap;word-break:break-word}
+@media (max-width:600px){.iamx-cm{padding:16px 14px 10px}.iamx-cm-name{flex:1 1 auto}}
+`;
+
+const CM_SCRIPT = `
+<script>
+(function () {
+  function init() {
+    if (!document.getElementById("postBody")) return;
+    if (document.getElementById("iamx-cm")) return;
+    var sec = document.createElement("section");
+    sec.id = "iamx-cm"; sec.className = "iamx-cm";
+    sec.innerHTML =
+      '<div class="iamx-cm-head"><span class="iamx-cm-title">留言板</span><span class="iamx-cm-sub">无需登录，畅所欲言</span></div>' +
+      '<div class="iamx-cm-form">' +
+        '<div class="iamx-cm-row"><input id="iamx-cm-name" class="iamx-cm-name" type="text" maxlength="24" placeholder="昵称（选填，默认匿名访客）" autocomplete="off"><span class="iamx-cm-count"><span id="iamx-cm-cnt">0</span>/1000</span></div>' +
+        '<textarea id="iamx-cm-text" class="iamx-cm-text" maxlength="1000" placeholder="说点什么吧～（提交后自动保存）"></textarea>' +
+        '<input id="iamx-cm-hp" class="iamx-cm-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '<div class="iamx-cm-actions"><button type="button" id="iamx-cm-send" class="iamx-cm-send">发表评论</button><span class="iamx-cm-msg" id="iamx-cm-msg"></span></div>' +
+      '</div>' +
+      '<div class="iamx-cm-list" id="iamx-cm-list"><div class="iamx-cm-empty">评论加载中…</div></div>';
+    var footer = document.getElementById("footer");
+    if (footer && footer.parentNode) footer.parentNode.insertBefore(sec, footer);
+    else (document.getElementById("content") || document.body).appendChild(sec);
+
+    var listEl = document.getElementById("iamx-cm-list");
+    var nameEl = document.getElementById("iamx-cm-name");
+    var textEl = document.getElementById("iamx-cm-text");
+    var sendEl = document.getElementById("iamx-cm-send");
+    var msgEl = document.getElementById("iamx-cm-msg");
+    var cntEl = document.getElementById("iamx-cm-cnt");
+    var hpEl = document.getElementById("iamx-cm-hp");
+    var postPath = location.pathname.replace(/\\/+$/, "") || "/";
+    var colors = ["#f59e0b","#ef6c57","#10b981","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f97316"];
+    var comments = [];
+
+    try { var savedName = localStorage.getItem("iamx_cm_name"); if (savedName) nameEl.value = savedName; } catch (e) {}
+
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function fmt(t) {
+      var d = new Date(t), now = Date.now(), diff = Math.max(0, now - t);
+      if (diff < 60000) return "刚刚";
+      if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
+      if (diff < 86400000) return Math.floor(diff / 3600000) + " 小时前";
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function hashColor(s) {
+      var h = 0;
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return colors[h % colors.length];
+    }
+    function makeItem(c) {
+      var item = document.createElement("div"); item.className = "iamx-cm-item";
+      var av = document.createElement("span"); av.className = "iamx-cm-av"; av.textContent = (c.name || "匿").charAt(0); av.style.background = hashColor(c.name || "匿名访客");
+      var main = document.createElement("div"); main.className = "iamx-cm-main";
+      var meta = document.createElement("div"); meta.className = "iamx-cm-meta";
+      var nick = document.createElement("span"); nick.className = "iamx-cm-nick"; nick.textContent = c.name || "匿名访客";
+      var time = document.createElement("span"); time.className = "iamx-cm-time"; time.textContent = fmt(c.t || Date.now());
+      meta.appendChild(nick); meta.appendChild(time);
+      var body = document.createElement("div"); body.className = "iamx-cm-body"; body.textContent = c.text || "";
+      main.appendChild(meta); main.appendChild(body);
+      item.appendChild(av); item.appendChild(main);
+      return item;
+    }
+    function render() {
+      listEl.textContent = "";
+      if (!comments.length) {
+        var e = document.createElement("div"); e.className = "iamx-cm-empty"; e.textContent = "还没有评论，快来抢沙发～";
+        listEl.appendChild(e); return;
+      }
+      for (var i = comments.length - 1; i >= 0; i--) listEl.appendChild(makeItem(comments[i]));
+    }
+    function load() {
+      fetch("/__cm?post=" + encodeURIComponent(postPath), { headers: { "Accept": "application/json" }, credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok && Array.isArray(j.list)) { comments = j.list; render(); }
+          else { listEl.textContent = ""; var e = document.createElement("div"); e.className = "iamx-cm-empty"; e.textContent = "评论加载失败，请稍后刷新"; listEl.appendChild(e); }
+        })
+        .catch(function () { listEl.textContent = ""; var e = document.createElement("div"); e.className = "iamx-cm-empty"; e.textContent = "评论加载失败，请检查网络"; listEl.appendChild(e); });
+    }
+    textEl.addEventListener("input", function () { cntEl.textContent = String(textEl.value.length); });
+    sendEl.addEventListener("click", function () {
+      if (sendEl.disabled) return;
+      var text = textEl.value.trim();
+      if (!text) { msgEl.textContent = "先写点内容吧～"; textEl.focus(); return; }
+      msgEl.textContent = "";
+      sendEl.disabled = true; sendEl.textContent = "发布中…";
+      var payload = { name: nameEl.value.trim(), text: text, hp: hpEl.value };
+      try { if (payload.name) localStorage.setItem("iamx_cm_name", payload.name); } catch (e) {}
+      fetch("/__cm?post=" + encodeURIComponent(postPath), { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          sendEl.disabled = false; sendEl.textContent = "发表评论";
+          if (j && j.ok && j.item) {
+            comments.push(j.item);
+            textEl.value = ""; cntEl.textContent = "0";
+            render(); msgEl.textContent = "已发布 ✓";
+            setTimeout(function () { msgEl.textContent = ""; }, 2500);
+          } else {
+            msgEl.textContent = (j && j.skipped) ? "已发布 ✓" : "发布失败，请稍后重试";
+          }
+        })
+        .catch(function () { sendEl.disabled = false; sendEl.textContent = "发表评论"; msgEl.textContent = "发布失败，请检查网络"; });
+    });
+    load();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+`;
+
 
 async function blogResponse(context, overrideRequest) {
   const res = overrideRequest ? await context.next(overrideRequest) : await context.next();
@@ -863,8 +1180,8 @@ async function blogResponse(context, overrideRequest) {
     if (idx !== -1) {
       let head = CLEAN_SCRIPT;
       if (skin) {
-        let css = skin + (isPost ? POST_TOC_CSS : "") + FX_CSS + TR_CSS;
-        let scripts = (isPost ? POST_TOC_SCRIPT : "") + FX_SCRIPT + TR_SCRIPT;
+        let css = skin + (isPost ? POST_TOC_CSS + CM_CSS : "") + FX_CSS + TR_CSS;
+        let scripts = (isPost ? POST_TOC_SCRIPT + CM_SCRIPT : "") + FX_SCRIPT + TR_SCRIPT;
         head = "<style>" + css + "</style>" + scripts + head;
       }
       out = out.slice(0, idx) + head + out.slice(idx);
