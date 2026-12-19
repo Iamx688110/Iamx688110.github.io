@@ -328,16 +328,15 @@ nav.SideNav .SideNav-item:hover{background:#f6f8fa!important}
 `;
 
 const POST_SKIN = `
-html{background:linear-gradient(180deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.64) 38%,rgba(255,255,255,.76) 100%),url("${BG_IMG}") center/cover fixed no-repeat #1a1207!important;min-height:100%}
+html{background:linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.7) 38%,rgba(255,255,255,.8) 100%),url("${BG_IMG}") center/cover fixed no-repeat #1a1207!important;min-height:100%}
 body{background:transparent!important}
 #header{border-bottom-color:rgba(31,35,40,.18)!important}
 #header .postTitle{color:#1f2328!important;text-shadow:0 1px 0 rgba(255,255,255,.65)}
 #header .btn{color:#1f2328!important}
-#content{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;padding:26px 30px;box-shadow:0 20px 56px rgba(0,0,0,.22);color:#1f2328;color-scheme:light}
+
 #postBody{color:#1f2328!important;border-bottom-color:rgba(31,35,40,.15)!important;--color-fg-default:#1f2328;--color-fg-muted:#59636e;--color-border-default:rgba(31,35,40,.15);--color-canvas-default:transparent}
 #footer{color:#333a42!important;text-shadow:0 1px 0 rgba(255,255,255,.6)}
 #footer a{color:#1f2a37!important}
-@media (max-width:600px){#content{padding:18px 16px;border-radius:14px}}
 @media (prefers-color-scheme: dark){html{background-color:#1a1207!important}body{background:transparent!important}}
 `;
 
