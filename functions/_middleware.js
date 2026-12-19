@@ -367,6 +367,70 @@ body{background:transparent!important}
 #footer a{color:#1f2a37!important}
 @media (prefers-color-scheme: dark){html{background-color:#1a1207!important}body{background:transparent!important}}
 `;
+const POST_TOC_CSS = `
+.iamx-toc{position:fixed;top:110px;right:max(16px,calc(50vw - 690px));width:220px;max-height:70vh;overflow-y:auto;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(31,35,40,.12);border-radius:14px;padding:12px 10px;box-shadow:0 14px 40px rgba(0,0,0,.16);z-index:100003}
+.iamx-toc-title{font-weight:700;color:#1f2328;font-size:14px;padding:2px 8px 10px;margin-bottom:6px;border-bottom:1px solid rgba(31,35,40,.12);letter-spacing:.5px}
+.iamx-toc-link{display:block;color:#2b3138;text-decoration:none;padding:6px 8px;border-radius:8px;line-height:1.45;font-size:13.5px;transition:background-color .18s ease,color .18s ease}
+.iamx-toc-link:hover{background:rgba(31,35,40,.07);color:#0b0d10}
+.iamx-toc-l2{font-weight:600}
+.iamx-toc-l4,.iamx-toc-l5,.iamx-toc-l6{color:#5b636d;font-size:12.5px}
+.iamx-toc-top{display:block;text-align:center;margin-top:8px;padding:8px;border-top:1px solid rgba(31,35,40,.12);color:#2b3138;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px}
+.iamx-toc-top:hover{background:rgba(31,35,40,.07)}
+.iamx-toc-btn,.iamx-toc-mask{display:none}
+@media (max-width:1399px){
+.iamx-toc{top:0;right:0;bottom:0;width:min(78vw,320px);max-height:none;height:100%;border-radius:16px 0 0 16px;border:none;border-left:1px solid rgba(31,35,40,.1);padding:16px 12px 24px;transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.7,.3,1);box-shadow:-12px 0 40px rgba(0,0,0,.25);z-index:100003;visibility:hidden}
+.iamx-toc.open{transform:translateX(0);visibility:visible}
+.iamx-toc-mask{display:block;position:fixed;inset:0;background:rgba(10,12,16,.42);z-index:100002;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.iamx-toc-mask.open{opacity:1;pointer-events:auto}
+.iamx-toc-btn{display:flex;align-items:center;gap:5px;position:fixed;left:16px;bottom:20px;z-index:100001;padding:9px 15px;border:1px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#1f2328;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent;user-select:none;font-family:inherit}
+.iamx-toc-btn:active{transform:scale(.96)}
+.iamx-toc-open,.iamx-toc-open body{overflow:hidden}
+}
+`;
+
+const POST_TOC_SCRIPT = `
+<script>
+(function () {
+  function build() {
+    var content = document.getElementById("content");
+    if (!content) return;
+    if (document.getElementById("iamx-toc")) return;
+    var body = content.querySelector(".markdown-body") || content;
+    var hs = body.querySelectorAll("h1,h2,h3,h4,h5,h6");
+    if (!hs.length) return;
+    var panel = document.createElement("nav");
+    panel.className = "iamx-toc"; panel.id = "iamx-toc"; panel.setAttribute("aria-label", "文章目录");
+    var title = document.createElement("div");
+    title.className = "iamx-toc-title"; title.textContent = "文章目录";
+    panel.appendChild(title);
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (!h.id) h.id = (h.textContent || "").trim().replace(/ +/g, "-").toLowerCase();
+      var a = document.createElement("a");
+      a.href = "#" + h.id; a.textContent = h.textContent; a.className = "iamx-toc-link iamx-toc-l" + h.tagName.charAt(1);
+      a.style.paddingLeft = (((parseInt(h.tagName.charAt(1), 10) - 1) * 10) + 8) + "px";
+      a.addEventListener("click", function () { close(); });
+      panel.appendChild(a);
+    }
+    var top = document.createElement("a");
+    top.href = "#"; top.className = "iamx-toc-top"; top.textContent = "↑ 回到顶部";
+    top.addEventListener("click", function (e) { e.preventDefault(); close(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    panel.appendChild(top);
+    var mask = document.createElement("div"); mask.className = "iamx-toc-mask";
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "iamx-toc-btn"; btn.setAttribute("aria-label", "文章目录"); btn.textContent = "☰ 目录";
+    document.body.appendChild(mask); document.body.appendChild(panel); document.body.appendChild(btn);
+    function open() { panel.classList.add("open"); mask.classList.add("open"); btn.textContent = "✕ 关闭"; document.documentElement.classList.add("iamx-toc-open"); }
+    function close() { panel.classList.remove("open"); mask.classList.remove("open"); btn.textContent = "☰ 目录"; document.documentElement.classList.remove("iamx-toc-open"); }
+    btn.addEventListener("click", function () { if (panel.classList.contains("open")) close(); else open(); });
+    mask.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 1400) close(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+})();
+</script>
+`;
+
 
 async function blogResponse(context, overrideRequest) {
   const res = overrideRequest ? await context.next(overrideRequest) : await context.next();
@@ -379,9 +443,10 @@ async function blogResponse(context, overrideRequest) {
   const reqUrl = new URL((overrideRequest || context.request).url);
   const path = reqUrl.pathname;
   let skin = "";
+  let isPost = false;
   if (isHtml) {
     if (path === "/" || path === "/index.html") skin = HOME_SKIN;
-    else if (/^\/post\/[^/]+$/.test(path)) skin = POST_SKIN;
+    else if (/^\/post\/[^/]+$/.test(path)) { skin = POST_SKIN; isPost = true; }
   }
 
   const src = await res.text();
@@ -394,6 +459,8 @@ async function blogResponse(context, overrideRequest) {
   out = out.replace(/https:\/\/iamx\.cc\.cd\/rss\.xml/gi, "https://iamx.cc.cd/rss");
   // 页脚版权：Powered by Gmeek → Powered by Iamx（链接指向本站域名）
   out = out.replace(/Powered by <a href="https:\/\/meekdai\.com\/Gmeek\.html"[^>]*>Gmeek<\/a>/gi, 'Powered by <a href="https://iamx.cc.cd" target="_blank">Iamx</a>');
+  // 去掉 Gmeek 自带的两个目录插件（换成下面自带的覆盖式目录）
+  out = out.replace(/<script[^>]*src=['"][^'"]*plugins\/(?:articletoc|GmeekTOC)\.js['"][^>]*>\s*<\/script>/gi, "");
   // 首页链接不带结尾斜杠
   out = out.replace(/href="https:\/\/iamx\.cc\.cd\/"/g, 'href="https://iamx.cc.cd"');
 
@@ -401,7 +468,12 @@ async function blogResponse(context, overrideRequest) {
     const idx = out.lastIndexOf("</head>");
     if (idx !== -1) {
       let head = CLEAN_SCRIPT;
-      if (skin) head = "<style>" + skin + "</style>" + head;
+      if (skin) {
+        let css = skin;
+        if (isPost) css = css + POST_TOC_CSS;
+        head = "<style>" + css + "</style>" + head;
+        if (isPost) head = POST_TOC_SCRIPT + head;
+      }
       out = out.slice(0, idx) + head + out.slice(idx);
     }
   }
