@@ -194,6 +194,7 @@ h2{margin:0 0 14px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 @media (max-width:640px){main{padding:5vh 0 7vh}.wrap{padding:0 18px}.card{padding:34px 24px 32px;border-radius:2px}h1{letter-spacing:-.3px}.hint{width:100%}}
 @media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget,.bg,.card::after,.dust i,h1{animation:none!important}}
 </style>
+${CLEAN_SCRIPT}
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -334,6 +335,8 @@ h2{margin:0 0 14px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
   });
 }
 
+const CLEAN_SCRIPT = '<script>(function(){try{var u=new URL(location.href);var k=[];u.searchParams.forEach(function(v,n){if(n.indexOf("__cf_chl")===0)k.push(n);});if(k.length){k.forEach(function(n){u.searchParams.delete(n);});history.replaceState(null,"",u.pathname+u.search+u.hash);}}catch(e){}})();</script>';
+
 const BG_IMG = "https://cdn.pixabay.com/photo/2018/02/02/17/29/nature-3125912_1280.jpg";
 
 const HOME_SKIN = `
@@ -389,13 +392,17 @@ async function blogResponse(context, overrideRequest) {
   out = out.replace(/(post\/[A-Za-z0-9_\-]+)\.html/gi, "$1");
   out = out.replace(/(href=")tag\.html/gi, "$1tag");
   out = out.replace(/https:\/\/iamx\.cc\.cd\/rss\.xml/gi, "https://iamx.cc.cd/rss");
+  // 页脚版权：Powered by Gmeek → Powered by Iamx（链接指向本站域名）
+  out = out.replace(/Powered by <a href="https:\/\/meekdai\.com\/Gmeek\.html"[^>]*>Gmeek<\/a>/gi, 'Powered by <a href="https://iamx.cc.cd" target="_blank">Iamx</a>');
   // 首页链接不带结尾斜杠
   out = out.replace(/href="https:\/\/iamx\.cc\.cd\/"/g, 'href="https://iamx.cc.cd"');
 
-  if (skin) {
+  if (isHtml) {
     const idx = out.lastIndexOf("</head>");
     if (idx !== -1) {
-      out = out.slice(0, idx) + "<style>" + skin + "</style>" + out.slice(idx);
+      let head = CLEAN_SCRIPT;
+      if (skin) head = "<style>" + skin + "</style>" + head;
+      out = out.slice(0, idx) + head + out.slice(idx);
     }
   }
   if (out === src) return res;
