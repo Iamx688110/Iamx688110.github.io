@@ -1,8 +1,8 @@
-// Cloudflare Pages Function：主域名人机验证（左内容 / 右其他网站）
+// Cloudflare Pages Function：主域名人机验证（通过后 10 分钟内免重复验证）
 const SITE_KEY = "0x4AAAAAAGtZ1SP4YNfO9JMl";
 const COOKIE_NAME = "iamx_hv2";
 const COOKIE_VALUE = "7d1f4c9ab6e35a02";
-const COOKIE_MAX_AGE = 0; // 0 = 不写 Cookie，每次刷新都重新验证
+const COOKIE_MAX_AGE = 600; // 验证通过后 10 分钟内免重复验证
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const CANONICAL = "https://iamx.cc.cd";
 
@@ -122,7 +122,7 @@ body{margin:0;background:#ffffff;color:#1a1a1a;font-family:Inter,-apple-system,B
 @keyframes float1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,34px,0) scale(1.08)}}
 @keyframes float2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-36px,-28px,0) scale(1.06)}}
 .wrap{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;padding:0 28px}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px;align-items:center;padding-top:5vh;padding-bottom:12vh}
+main{flex:1;display:block;padding-top:5vh;padding-bottom:12vh}
 .col{min-width:0}
 h1{margin:0 0 14px;font-size:clamp(30px,3.6vw,44px);line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#101010}
 h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:700;color:#111}
@@ -139,15 +139,6 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 .retry:hover{background:#f6f7f9}
 .done{display:flex;align-items:center;gap:12px;font-size:15px;color:#3f4550;animation:pop .35s ease both}
 .ring{width:24px;height:24px;border-radius:50%;border:2.4px solid #e6eaf2;border-top-color:#2f6fed;animation:spin .8s linear infinite;flex:none}
-.side{background:#fcfdff;border:1px solid #eceef2;border-radius:16px;padding:20px 18px;box-shadow:0 10px 30px rgba(17,24,39,.04)}
-.side h3{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.3px;color:#2a2f38}
-.side .sub{margin:0 0 14px;font-size:11.5px;color:#a8aeb8}
-.sites{list-style:none;margin:0;padding:0}
-.sites li+li{margin-top:2px}
-.sites a{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:10px;text-decoration:none;transition:background .18s ease,transform .18s ease}
-.sites a:hover{background:#f4f7ff;transform:translateX(2px)}
-.sites .t{font-size:13.5px;color:#23272f;font-weight:500}
-.sites .d{font-size:11.5px;color:#9aa1ac}
 .footwrap{padding-bottom:34px}
 .line{height:1px;background:#e6e8ec;margin-bottom:16px;transform-origin:left center;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
@@ -187,15 +178,6 @@ h2{margin:0 0 15px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
       </form>
     </div>
   </div>
-  <aside class="side fade d6">
-    <h3>Iamx的其他网站</h3>
-    <p class="sub">换不了验证也可以先逛逛这些</p>
-    <ul class="sites">
-      <li><a href="https://iamx.discourse.group/" target="_blank" rel="noopener"><span class="t">Iamx社区</span><span class="d">iamx.discourse.group</span></a></li>
-      <li><a href="https://iamx.ifree.page/" target="_blank" rel="noopener"><span class="t">Iamx论坛</span><span class="d">iamx.ifree.page</span></a></li>
-      <li><a href="https://github.com/Iamx688110" target="_blank" rel="noopener"><span class="t">GitHub</span><span class="d">github.com/Iamx688110</span></a></li>
-    </ul>
-  </aside>
 </main>
 <footer class="wrap footwrap fade d5">
   <div class="line"></div>
