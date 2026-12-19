@@ -129,27 +129,23 @@ body{margin:0;background:#1a1208;color:#1c1917;font-family:Inter,-apple-system,B
 @keyframes float2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-36px,-28px,0) scale(1.06)}}
 .wrap{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;padding:0 28px}
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:7vh 0 8vh}
-.card{position:relative;width:100%;max-width:580px;padding:44px 46px 40px;border-radius:28px;background:linear-gradient(165deg,rgba(255,255,255,.93),rgba(255,246,232,.86));-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25);border:1px solid rgba(255,255,255,.9);box-shadow:0 32px 80px rgba(15,8,0,.5),0 4px 14px rgba(15,8,0,.2),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden}
-.card::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#fbbf24,#fb923c,#f472b6,#a78bfa,#fbbf24);background-size:300% 100%;animation:shine 7s linear infinite}
+.card{position:relative;width:100%;max-width:580px;padding:44px 46px 40px;border-radius:2px;background:linear-gradient(165deg,rgba(255,255,255,.93),rgba(255,246,232,.86));-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25);border:1px solid rgba(255,255,255,.9);box-shadow:0 32px 80px rgba(15,8,0,.5),0 4px 14px rgba(15,8,0,.2),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden}
 .card::after{content:'';position:absolute;width:360px;height:360px;right:-150px;top:-170px;border-radius:50%;background:radial-gradient(circle,rgba(251,146,60,.28),rgba(251,146,60,0) 68%);pointer-events:none;animation:pulse 6s ease-in-out infinite alternate}
 @keyframes pulse{from{transform:scale(.92);opacity:.6}to{transform:scale(1.1);opacity:1}}
 @keyframes shine{to{background-position:300% 0}}
-.tag{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.4px;color:#b45309;background:rgba(251,191,36,.16);border:1px solid rgba(245,158,11,.35)}
-.tag i{width:7px;height:7px;border-radius:50%;background:#f59e0b;animation:beat 1.8s ease-out infinite}
-@keyframes beat{0%{box-shadow:0 0 0 0 rgba(245,158,11,.5)}70%{box-shadow:0 0 0 8px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
 .col{min-width:0}
 h1{margin:0 0 12px;font-size:clamp(32px,3.8vw,46px);line-height:1.15;font-weight:800;letter-spacing:-.6px;background:linear-gradient(100deg,#92400e,#c2410c 28%,#be185d 55%,#7c3aed 78%,#92400e);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#92400e;animation:shine 9s linear infinite}
 h2{margin:0 0 14px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:700;color:#1c1917}
 .lead{margin:0;font-size:15.5px;line-height:1.85;color:#44403c;max-width:640px}
 .warn{margin:10px 0 0;font-size:13.5px;color:#c2410c}
 #stage{margin-top:26px;min-height:74px;display:flex;align-items:flex-start}
-#f{display:flex;flex-direction:column;align-items:flex-start;padding:7px;border-radius:16px;background:#ffffff;box-shadow:0 10px 26px rgba(146,64,14,.16);border:1px solid rgba(245,158,11,.28)}
+#f{display:flex;flex-direction:column;align-items:flex-start;padding:7px;border-radius:2px;background:#ffffff;box-shadow:0 10px 26px rgba(146,64,14,.16);border:1px solid rgba(245,158,11,.28)}
 #cf-widget{position:relative;display:flex;align-items:center;justify-content:center;min-height:66px;animation:pop .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:.5s}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 .hint{position:absolute;left:0;top:0;height:65px;width:300px;display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280;pointer-events:none;z-index:0}
 .sp{width:14px;height:14px;border-radius:50%;border:2px solid #f3e8d8;border-top-color:#f59e0b;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:8px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer;pointer-events:auto}
+.retry{margin-top:8px;padding:7px 15px;border:1px solid #e3e5e8;border-radius:2px;background:#fff;color:#3a3d44;font-size:12.5px;cursor:pointer;pointer-events:auto}
 .retry:hover{background:#f6f7f9}
 .done{display:flex;align-items:center;gap:12px;font-size:15px;color:#3f4550;animation:pop .35s ease both}
 .ring{width:24px;height:24px;border-radius:50%;border:2.4px solid #f3e8d8;border-top-color:#f59e0b;animation:spin .8s linear infinite;flex:none}
@@ -170,8 +166,8 @@ h2{margin:0 0 14px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 .d5{animation-delay:.42s}
 .d6{animation-delay:.54s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media (max-width:640px){main{padding:5vh 0 7vh}.wrap{padding:0 18px}.card{padding:34px 24px 32px;border-radius:22px}h1{letter-spacing:-.3px}.hint{width:100%}}
-@media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget,.bg,.card::before,.card::after,.dust i,h1,.tag i{animation:none!important}}
+@media (max-width:640px){main{padding:5vh 0 7vh}.wrap{padding:0 18px}.card{padding:34px 24px 32px;border-radius:2px}h1{letter-spacing:-.3px}.hint{width:100%}}
+@media (prefers-reduced-motion:reduce){.fade,.done,.line,.glow,#cf-widget,.bg,.card::after,.dust i,h1{animation:none!important}}
 </style>
 </head>
 <body>
@@ -184,7 +180,7 @@ h2{margin:0 0 14px;font-size:clamp(20px,2vw,25px);line-height:1.3;font-weight:70
 <main class="wrap">
   <section class="card fade d1">
     <div class="col">
-    <span class="tag fade d1"><i></i>安全验证</span>
+    
     <h1 class="fade d1">Iamx的博客</h1>
     <h2 class="fade d2">正在进行安全验证</h2>
     <p class="lead fade d3">本网站使用安全服务防护恶意自动程序。在验证您不是自动程序期间，将显示此页面。</p>
@@ -332,12 +328,12 @@ nav.SideNav .SideNav-item:hover{background:#f6f8fa!important}
 `;
 
 const POST_SKIN = `
-html{background:linear-gradient(180deg,rgba(255,255,255,.74) 0%,rgba(255,255,255,.56) 38%,rgba(255,255,255,.72) 100%),url("${BG_IMG}") center/cover fixed no-repeat #1a1207!important;min-height:100%}
+html{background:linear-gradient(180deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.64) 38%,rgba(255,255,255,.76) 100%),url("${BG_IMG}") center/cover fixed no-repeat #1a1207!important;min-height:100%}
 body{background:transparent!important}
 #header{border-bottom-color:rgba(31,35,40,.18)!important}
 #header .postTitle{color:#1f2328!important;text-shadow:0 1px 0 rgba(255,255,255,.65)}
 #header .btn{color:#1f2328!important}
-#content{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;padding:26px 30px;box-shadow:0 20px 56px rgba(0,0,0,.22);color:#1f2328;color-scheme:light}
+#content{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;padding:26px 30px;box-shadow:0 20px 56px rgba(0,0,0,.22);color:#1f2328;color-scheme:light}
 #postBody{color:#1f2328!important;border-bottom-color:rgba(31,35,40,.15)!important;--color-fg-default:#1f2328;--color-fg-muted:#59636e;--color-border-default:rgba(31,35,40,.15);--color-canvas-default:transparent}
 #footer{color:#333a42!important;text-shadow:0 1px 0 rgba(255,255,255,.6)}
 #footer a{color:#1f2a37!important}
@@ -347,13 +343,14 @@ body{background:transparent!important}
 
 async function blogResponse(context) {
   const res = await context.next();
+  if (res.status === 304) return res;
   const ct = (res.headers.get("Content-Type") || "").toLowerCase();
   if (ct.indexOf("text/html") === -1) return res;
 
   const path = new URL(context.request.url).pathname;
   let skin = "";
   if (path === "/" || path === "/index.html") skin = HOME_SKIN;
-  else if (/^\/post\/[^/]+\.html$/.test(path)) skin = POST_SKIN;
+  else if (/^\/post\/[^/]+$/.test(path)) skin = POST_SKIN;
   if (!skin) return res;
 
   const html = await res.text();
@@ -364,6 +361,8 @@ async function blogResponse(context) {
   const headers = new Headers(res.headers);
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
+  headers.delete("ETag");
+  headers.delete("Last-Modified");
   return new Response(out, { status: res.status, statusText: res.statusText, headers: headers });
 }
 function escapeHtml(s) {
