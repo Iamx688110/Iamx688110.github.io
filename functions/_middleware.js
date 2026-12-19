@@ -350,19 +350,25 @@ async function blogResponse(context) {
   let skin = "";
   if (path === "/" || path === "/index.html") skin = HOME_SKIN;
   else if (/^\/post\/[^/]+$/.test(path)) skin = POST_SKIN;
-  if (!skin) return res;
 
-  const html = await res.text();
-  const idx = html.lastIndexOf("</head>");
-  if (idx === -1) return new Response(html, res);
+  const src = await res.text();
+  // 站内绝对链接统一改成自有域名（Gmeek 生成的是 github.io 地址）
+  let html = src.replace(/https?:\/\/(?:www\.)?iamx688110\.github\.io/gi, CANONICAL);
 
-  const out = html.slice(0, idx) + "<style>" + skin + "</style>" + html.slice(idx);
+  if (skin) {
+    const idx = html.lastIndexOf("</head>");
+    if (idx !== -1) {
+      html = html.slice(0, idx) + "<style>" + skin + "</style>" + html.slice(idx);
+    }
+  }
+  if (html === src) return res;
+
   const headers = new Headers(res.headers);
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
   headers.delete("ETag");
   headers.delete("Last-Modified");
-  return new Response(out, { status: res.status, statusText: res.statusText, headers: headers });
+  return new Response(html, { status: res.status, statusText: res.statusText, headers: headers });
 }
 function escapeHtml(s) {
   return String(s)
